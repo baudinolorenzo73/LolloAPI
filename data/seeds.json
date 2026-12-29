@@ -1,0 +1,31 @@
+{
+ "repositories":[
+ {"name":"public-apis/public-apis","category":"API e dati","description":"Catalogo comunitario di API pubbliche."},
+ {"name":"HeyPuter/everything","category":"Documenti e media","description":"Applicazioni web modulari: PDF, editor documenti, foto e video. Verificare licenza di ciascun modulo."},
+ {"name":"Stirling-Tools/Stirling-PDF","category":"Documenti e media","description":"Suite PDF, conversione, OCR e automazioni. Riferimento per LolloConvert."},
+ {"name":"jgm/pandoc","category":"Documenti e media","description":"Conversione documenti tra Markdown, Word, HTML, EPUB e altri formati."},
+ {"name":"mozilla/pdf.js","category":"Documenti e media","description":"Visualizzazione PDF nel browser."},
+ {"name":"Hopding/pdf-lib","category":"Documenti e media","description":"Manipolazione PDF in JavaScript."},
+ {"name":"qpdf/qpdf","category":"Documenti e media","description":"Trasformazione e ottimizzazione strutturale di PDF."},
+ {"name":"ocrmypdf/OCRmyPDF","category":"Documenti e media","description":"OCR per documenti digitalizzati."},
+ {"name":"tesseract-ocr/tesseract","category":"IA e OCR","description":"Motore OCR open source."},
+ {"name":"open-meteo/open-meteo","category":"Outdoor e mappe","description":"Dati meteorologici; verificare condizioni per uso commerciale."},
+ {"name":"GIScience/openrouteservice","category":"Outdoor e mappe","description":"Routing e itinerari; valutare supporto escursionistico."},
+ {"name":"Leaflet/Leaflet","category":"Outdoor e mappe","description":"Mappe interattive in JavaScript."},
+ {"name":"maplibre/maplibre-gl-js","category":"Outdoor e mappe","description":"Rendering mappe vettoriali WebGL."},
+ {"name":"jieter/Leaflet.Elevation","category":"Outdoor e mappe","description":"Profili altimetrici da tracce."},
+ {"name":"FFmpeg/FFmpeg","category":"Documenti e media","description":"Elaborazione audio e video; controllare licenza della build."},
+ {"name":"ollama/ollama","category":"IA e OCR","description":"Esecuzione locale di modelli IA."},
+ {"name":"Pillow/Pillow","category":"Documenti e media","description":"Elaborazione immagini Python."}
+ ],
+ "apis":[
+ {"name":"Open-Meteo","url":"https://open-meteo.com/en/docs","category":"Outdoor selezionate","description":"Previsioni meteo e storico. Verificare condizioni d'uso commerciali.","auth":"No","https":"Yes","cors":"Unknown","source":"Selezione Lollo"},
+ {"name":"GBIF","url":"https://techdocs.gbif.org/en/openapi/","category":"Outdoor selezionate","description":"Dati sulla biodiversità e occorrenze delle specie.","auth":"No","https":"Yes","cors":"Unknown","source":"Selezione Lollo"},
+ {"name":"iNaturalist","url":"https://api.inaturalist.org/v1/docs/","category":"Outdoor selezionate","description":"Osservazioni naturalistiche; lettura pubblica e funzioni autorizzate.","auth":"Unknown","https":"Yes","cors":"Unknown","source":"Selezione Lollo"},
+ {"name":"Pl@ntNet","url":"https://my.plantnet.org/","category":"Outdoor selezionate","description":"Identificazione piante. Chiave e limiti da verificare.","auth":"apiKey","https":"Yes","cors":"Unknown","source":"Selezione Lollo"},
+ {"name":"OpenRouteService","url":"https://openrouteservice.org/dev/#/api-docs","category":"Outdoor selezionate","description":"Indicazioni stradali, percorsi e isocrone.","auth":"apiKey","https":"Yes","cors":"Unknown","source":"Selezione Lollo"},
+ {"name":"OpenTopoData","url":"https://www.opentopodata.org/","category":"Outdoor selezionate","description":"Quote e modelli digitali di elevazione.","auth":"No","https":"Yes","cors":"Unknown","source":"Selezione Lollo"},
+ {"name":"Copernicus Data Space","url":"https://documentation.dataspace.copernicus.eu/APIs.html","category":"Outdoor selezionate","description":"Accesso ai dati satellitari; requisiti diversi per servizio.","auth":"Unknown","https":"Yes","cors":"Unknown","source":"Selezione Lollo"},
+ {"name":"Wikimedia REST","url":"https://www.mediawiki.org/wiki/API:REST_API","category":"Outdoor selezionate","description":"Informazioni enciclopediche e contenuti territoriali.","auth":"Unknown","https":"Yes","cors":"Unknown","source":"Selezione Lollo"}
+ ]
+}
