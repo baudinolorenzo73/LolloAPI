@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict'),c=require('../core'),fs=require('fs');
+const raw=require('../data/catalog.json'),seeds=require('../data/seeds.json');
+const arke=c.normRepo({name:'Koimsurai/Arke',description:'Originale'}),api=c.normApi({name:'Esempio',url:'https://example.test/api?token=redact-me'});
+const original={repos:[arke],custom:[api],catalog:null,snapshot:'2026-12-29',meta:{[arke.id]:{note:'mia nota',favorite:true},[api.id]:{keyRef:'MY_SECRET_REF',endpoint:'https://example.test/private',note:'nota'}},analysis:[]};
+const resource={id:'resource:trail-hunter-gps',name:'Trail Hunter GPS',url:'https://trailhuntergps.com/',reviewed_at:'2026-12-29',priority:'alta',instructions:['Test offline'],sources:['https://trailhuntergps.com/']};
+const input={format:'LolloAPI',schema:1,repos:[{name:'Koimsurai/Arke',description:'non sovrascrivere'},{name:'maplibre/maplibre-native'}],custom:[],meta:{[arke.id]:{note:'nuova nota',favorite:false}},analysis:[resource]};
+const apis=c.mergeById(raw.items,seeds.apis.map(c.normApi),original.custom);
+let result=c.importDatabase(original,input,apis);
+assert.equal(result.data.repos.length,2);assert.equal(result.data.repos[0].description,'Originale');assert.equal(result.data.meta[arke.id].note,'mia nota');assert.equal(result.data.meta[arke.id].favorite,true);assert.equal(result.data.analysis.length,1);assert.equal(result.stats.repos,1);
+let repeat=c.importDatabase(result.data,input,apis);assert.equal(repeat.data.repos.length,2);assert.equal(repeat.data.analysis.length,1);assert.equal(repeat.stats.analysis,0);assert.equal(repeat.stats.repos,0);
+let next=c.importDatabase(repeat.data,{...input,analysis:[{...resource,reviewed_at:'2026-12-30',instructions:['Test nuovo']}]},apis);assert.equal(next.stats.updated,1);assert.deepEqual(next.data.analysis[0].instructions,['Test nuovo']);
+assert.throws(()=>c.importDatabase(next.data,{...input,repos:[null]}),/non valido/);
+assert.throws(()=>c.importDatabase(next.data,{...input,repos:[{name:'bad'}]}),/non valide/);
+let pack=c.exportDatabase(next.data,apis,{forAI:true,includeNotes:false});assert.equal(pack.catalog.length,apis.length);assert.equal(pack.repos.length,2);assert.equal(pack.analysis.length,1);assert.equal(pack.counts.apis,apis.length);let json=JSON.stringify(pack);assert.ok(!json.includes('redact-me'));assert.ok(!json.includes('MY_SECRET_REF'));assert.ok(!json.includes('https://example.test/private'));assert.ok(!json.includes('mia nota'));assert.ok(pack.analysis_prompt);assert.throws(()=>c.importDatabase(original,pack,apis),/backup completo/);
+let complete=c.exportDatabase(next.data,apis);assert.equal(complete.catalog.length,apis.length);assert.equal(complete.meta[arke.id].note,'mia nota');assert.equal(complete.meta[api.id].keyRef,'MY_SECRET_REF');let restored=c.importDatabase({repos:[],custom:[],meta:{},analysis:[]},complete,[]);assert.equal(restored.data.repos.length,2);assert.equal(restored.data.analysis.length,1);assert.equal(restored.data.meta[arke.id].note,'mia nota');assert.equal(c.mergeById(restored.data.catalog,restored.data.custom).length,apis.length);assert.equal(restored.data.custom.length,1);
+console.log('Database: '+apis.length+' API, export completo, ripristino, export IA senza campi sensibili, risorse, deduplica e aggiornamenti: OK');

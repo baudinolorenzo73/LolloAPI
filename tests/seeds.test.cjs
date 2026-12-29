@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict'),c=require('../core'),s=require('../data/seeds.json');
+const arke='repo:koimsurai/arke',fresh={repos:[],meta:{},seeded:false};
+assert.equal(c.applyRepoSeeds(fresh,s),true);assert.equal(fresh.repos.length,19);
+assert.equal(fresh.meta[arke].status,'Da provare');assert.match(fresh.meta[arke].note,/Priorità alta/);
+const old={repos:fresh.repos.filter(r=>r.id!==arke),meta:{'repo:danielgatis/rembg':{note:'mia nota',favorite:true}},seeded:true,addedRembgV2:true};
+assert.equal(c.applyRepoSeeds(old,s),true);assert.equal(old.repos.length,19);assert.equal(old.meta['repo:danielgatis/rembg'].note,'mia nota');assert.equal(old.meta['repo:danielgatis/rembg'].favorite,true);
+assert.equal(c.applyRepoSeeds(old,s),false);old.repos=old.repos.filter(r=>r.id!==arke);assert.equal(c.applyRepoSeeds(old,s),false);assert.equal(old.repos.length,18);
+const existing={repos:[c.normRepo({name:'Koimsurai/Arke',description:'Mia descrizione'})],meta:{[arke]:{note:'Mia nota',favorite:true}},seeded:true,addedRembgV2:true};
+c.applyRepoSeeds(existing,s);assert.equal(existing.repos.length,1);assert.equal(existing.repos[0].description,'Mia descrizione');assert.equal(existing.meta[arke].note,'Mia nota');assert.equal(existing.meta[arke].favorite,true);
+console.log('Migrazione catalogo: nuovo, aggiornamento, rimozione volontaria e metadati preservati: OK');
