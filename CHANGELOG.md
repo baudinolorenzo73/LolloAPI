@@ -1,3 +1,8 @@
+# 2.2.0 - 01/01/2027
+- Importazione batch diretta dalla cartella Drive privata tramite OAuth in sola lettura.
+- Riepilogo e conferma con importatore conservativo esistente, senza memorizzare token.
+- Importazione locale multipla e da cartella mantenuta; cache PWA aggiornata.
+
 # 2.1.0 - 29/12/2026
 - Export JSON completo per IA (catalogo intero, repository, note, schede, metadati) e backup completo separato.
 - Condivisione file via Web Share se disponibile.

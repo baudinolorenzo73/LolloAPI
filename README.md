@@ -1,6 +1,6 @@
-# LolloAPI 2.1.0 — by Lollo
+# LolloAPI 2.2.0 — by Lollo
 
-PWA italiana per archiviare API pubbliche e progetti GitHub, con interfaccia cyberpunk e dati locali. Versione 2.1.0 del 29/12/2026.
+PWA italiana per archiviare API pubbliche e progetti GitHub, con interfaccia cyberpunk e dati locali. Versione 2.2.0 del 01/01/2027.
 
 ## Avvio e pubblicazione
 - Pubblica: seleziona lo ZIP in **Pubblica su GitHub**; repository consigliato `baudinolorenzo73/LolloAPI`. Attiva GitHub Pages dal branch principale, radice.
@@ -22,12 +22,22 @@ Il server non espone le chiavi e accetta richieste solo da 127.0.0.1 sulla porta
 
 Documentazione provider: [Gemini](https://ai.google.dev/gemini-api/docs/image-understanding), [Groq](https://console.groq.com/docs/vision), [OpenRouter](https://openrouter.ai/docs/features/multimodal/images), [Ollama](https://docs.ollama.com/capabilities/vision). La disponibilità dei modelli dipende dall'account, dal provider e dall'hardware.
 
+## Importazione diretta da Google Drive (configurazione iniziale)
+1. Accedi a https://console.cloud.google.com/ con il tuo account OltreconLollo, crea o scegli un progetto, abilita **Google Drive API**.
+2. Configura Google Auth Platform (consenso OAuth). Per uso personale in modalità Testing aggiungi `oltreconlollo@gmail.com` tra gli utenti di test. Non pubblicare pubblicamente l’app OAuth; il permesso `drive.readonly` è limitato alla lettura ma autorizza potenzialmente tutti i file accessibili all’account. LolloAPI interroga esclusivamente i JSON nella cartella Import predefinita. Google può richiedere ulteriori verifiche in base alla configurazione.
+3. Crea un Client ID OAuth di tipo **Applicazione web**. Nelle origini JavaScript autorizzate aggiungi l’origine visualizzata in **Dati / Importa → Configurazione Google**, senza percorso. Per GitHub Pages è l’origine HTTPS del tuo sito; per il bridge Windows è l’origine locale visualizzata. Non configurare un segreto nel frontend.
+4. Copia solo il Client ID (finisce con `.apps.googleusercontent.com`) nel campo, premi Salva configurazione. Il Client ID non è una password. Il token temporaneo è usato esclusivamente in memoria e non è salvato né incluso nel backup.
+5. Premi **Importa tutti i JSON da Drive**. Se Google Identity deve essere caricato per la prima volta, ripremi il pulsante quando indicato. Seleziona l’account OltreconLollo, autorizza la lettura, controlla il riepilogo e conferma. Nessun file viene modificato o cancellato su Drive. I metadati locali prevalgono e le analisi più recenti vengono aggiornate come nell’importatore locale.
+6. Se l’accesso non funziona, usa la cartella Drive sincronizzata o scarica i JSON e selezionali insieme. Offline l’importazione locale continua a funzionare. Limiti: 500 JSON, 30 MB totali, 15 MB per file. Le cartelle nidificate non sono percorse.
+
+Documentazione: https://developers.google.com/identity/oauth2/web/guides/use-token-model e https://developers.google.com/workspace/drive/api/reference/rest/v3/files/list.
+
 ## Database, schede di ricerca e analisi IA
 
 - **Esporta IA** nella barra superiore genera un JSON dell'intero catalogo effettivo (comprese tutte le API pubbliche), repository, meta (preferiti, note, progetti, stati) e schede analizzate. Il file include una richiesta di analisi per l'IA. Nessuna trasmissione automatica: allega il file alla tua chat o usa Condividi JSON con app, se il browser supporta la condivisione file.
 - Per l'export IA, sono omessi endpoint di prova, nomi variabili chiave e parametri/frammenti degli URL dei campi strutturati. Le note possono essere escluse, ma descrizioni e schede possono contenere dati personali: controllare il JSON prima di inviarlo. Foto, chiavi reali e cronologia IA non sono comprese nel database (cronologia testuale esportabile separatamente).
 - **Dati / Importa → Backup completo JSON** conserva anche i dati strutturati originali; questo è il file da usare per ripristino per unione. I file creati con Esporta IA non devono essere reimportati.
-- Scarica i file dalla cartella Google Drive OltreconLollo/LolloAPI/Import (https://drive.google.com/drive/folders/1xJdWi53oM9a5qNOJtcYijCGSx9Nh2Trp), seleziona più JSON o la cartella locale sincronizzata con Google Drive desktop. Il browser non può accedere automaticamente a Drive senza nuova integrazione autenticata.
+- Scarica i file dalla cartella Google Drive OltreconLollo/LolloAPI/Import (https://drive.google.com/drive/folders/1xJdWi53oM9a5qNOJtcYijCGSx9Nh2Trp), seleziona più JSON o la cartella locale sincronizzata con Google Drive desktop. In alternativa usa il pulsante Importa tutti i JSON da Drive con OAuth configurato come sopra.
 - **Schede IA** visualizza anche risorse che non sono repository/API: priorità, progetti, fonti, istruzioni e limiti. L'importazione supporta schede generate dalla skill analizza-per-lolloapi, backup precedenti e backup completi; non esegue azioni del JSON.
 - Importazione conservativa: preserva repository e note locali; analisi con stesso ID vengono aggiornate soltanto se la data è più recente. Nessun record eliminato. File non validi sono segnalati; conferma il report prima di salvare. I risultati restano locali al browser.
 
