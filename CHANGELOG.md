@@ -1,3 +1,8 @@
+# 2.2.1 - 01/01/2027
+- Pulsante Importa da Drive direttamente nell’intestazione della pagina principale, con stato e riepilogo visibili senza aprire Dati / Importa.
+- Configurazione OAuth esistente mantenuta; accesso e conferma invariati.
+- Cache PWA aggiornata.
+
 # 2.2.0 - 01/01/2027
 - Importazione batch diretta dalla cartella Drive privata tramite OAuth in sola lettura.
 - Riepilogo e conferma con importatore conservativo esistente, senza memorizzare token.

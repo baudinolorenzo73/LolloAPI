@@ -35,25 +35,27 @@ $('export').onclick=()=>download(exportFile(false));
 $('exportAi').onclick=()=>{if(verifyAI())download(exportFile(true))};
 $('exportAiQuick').onclick=()=>{if(verifyAI())download(exportFile(true))};
 $('shareAi').onclick=async()=>{if(!verifyAI())return;try{let file=exportFile(true);if(navigator.canShare?.({files:[file]}))await navigator.share({files:[file],title:'Database LolloAPI'});else{download(file);$('importReport').textContent='Condivisione file non supportata: JSON scaricato.'}}catch(e){if(e.name!=='AbortError')$('importReport').textContent='Condivisione non riuscita: usa Esporta database per IA.'}};
-let importing=false,driveBusy=false;
+let importing=false,driveBusy=false,driveQuick=false;
+function driveProgress(message){$('driveStatus').textContent=message;if(driveQuick)$('driveQuickStatus').textContent=message;}
+function importReport(message){$('importReport').textContent=message;if(driveBusy&&driveQuick)$('driveQuickStatus').textContent=message;}
 async function importFiles(e){
  let files=[...e.target.files];e.target.value='';if(importing||driveBusy)return;
  await processImportFiles(files);
 }
 async function processImportFiles(files){
  if(importing)return;
- files=files.filter(f=>/\.json$/i.test(f.name));if(!files.length){$('importReport').textContent='Nessun file JSON trovato.';return}
- if(files.length>500||files.reduce((sum,f)=>sum+f.size,0)>30_000_000){$('importReport').textContent='Seleziona al massimo 500 JSON e 30 MB per volta.';return}
+ files=files.filter(f=>/\.json$/i.test(f.name));if(!files.length){importReport('Nessun file JSON trovato.');return}
+ if(files.length>500||files.reduce((sum,f)=>sum+f.size,0)>30_000_000){importReport('Seleziona al massimo 500 JSON e 30 MB per volta.');return}
  importing=true;setImportControls();
- try{ $('importReport').textContent='Lettura file in corso…';let packs=[],errors=[];
+ try{ importReport('Lettura file in corso…');let packs=[],errors=[];
  for(let f of files){try{if(f.size>15_000_000)throw Error('File oltre 15 MB');packs.push({name:f.name,pack:JSON.parse(await f.text())})}catch(err){errors.push(f.name+': '+err.message)}}
- if(!packs.length){$('importReport').textContent=errors.join(' · ');return}
+ if(!packs.length){importReport(errors.join(' · '));return}
  let stats={repos:0,apis:0,analysis:0,updated:0,duplicates:0,notes:0},candidate=data;let ok=0;
  for(let f of packs){try{let r=C.importDatabase(candidate,f.pack,C.mergeById(data.catalog||base,seedApis));candidate=r.data;for(let k of Object.keys(stats))stats[k]+=r.stats[k];ok++}catch(err){errors.push(f.name+': '+err.message)}}
  let summary=ok+' file validi · '+stats.repos+' repository nuovi · '+stats.apis+' API nuove · '+stats.analysis+' analisi nuove · '+stats.updated+' analisi aggiornate · '+stats.duplicates+' voci già presenti · '+stats.notes+' metadati aggiunti';
- if(ok&&!confirm('Importazione conservativa: '+summary+'?')){$('importReport').textContent='Importazione annullata.';return}
- if(ok){try{localStorage.setItem(KEY,JSON.stringify(candidate));data=candidate;options();render();dataCounts();renderAnalysis()}catch{$('importReport').textContent='Memoria insufficiente: nessun dato sostituito. Esporta il backup e riprova con meno file.';return}}
- $('importReport').textContent=summary+(errors.length?' · Errori: '+errors.join(' · '):'');
+ if(ok&&!confirm('Importazione conservativa: '+summary+'?')){importReport('Importazione annullata.');return}
+ if(ok){try{localStorage.setItem(KEY,JSON.stringify(candidate));data=candidate;options();render();dataCounts();renderAnalysis()}catch{importReport('Memoria insufficiente: nessun dato sostituito. Esporta il backup e riprova con meno file.');return}}
+ importReport(summary+(errors.length?' · Errori: '+errors.join(' · '):''));
  notice(ok?'Importazione completata. I dati esistenti sono stati preservati.':'Nessun file importato.',!ok);
  }finally{importing=false;setImportControls()}
 }
@@ -64,7 +66,7 @@ drivePanel.innerHTML='<h3>Importazione diretta da Google Drive</h3><button id="i
 $('importReport').before(drivePanel);
 $('driveOrigin').textContent='Origine da autorizzare: '+location.origin;
 try{$('driveClientId').value=localStorage.getItem(DRIVE_CLIENT_KEY)||''}catch{}
-function setImportControls(){const busy=importing||driveBusy;for(const id of ['import','importFolder','importDrive','saveDriveConfig','driveClientId'])$(id).disabled=busy;}
+function setImportControls(){const busy=importing||driveBusy;for(const id of ['import','importFolder','importDrive','importDriveQuick','saveDriveConfig','driveClientId'])$(id).disabled=busy;}
 function validDriveClient(){return /^[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$/.test($('driveClientId').value.trim())}
 $('saveDriveConfig').onclick=()=>{if(!validDriveClient()){$('driveStatus').textContent='Inserisci un Client ID OAuth web valido.';return}try{localStorage.setItem(DRIVE_CLIENT_KEY,$('driveClientId').value.trim());$('driveStatus').textContent='Configurazione salvata. Premi Importa tutti i JSON da Drive.'}catch{$('driveStatus').textContent='Impossibile salvare la configurazione; puoi comunque usarla in questa sessione.'}};
 let gisLoading=null;
@@ -72,19 +74,21 @@ function loadGoogleIdentity(){if(window.google?.accounts?.oauth2)return Promise.
 async function driveFetch(path,params,token){const url=new URL('https://www.googleapis.com/drive/v3/'+path);for(const [k,v] of Object.entries(params))url.searchParams.set(k,v);const res=await fetch(url.href,{headers:{Authorization:'Bearer '+token},credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(30000)});if(!res.ok)throw Error('Google Drive HTTP '+res.status+(res.status===401||res.status===403?' · verifica account, Drive API e permessi OAuth.':''));return res;}
 async function getDriveFiles(token){let files=[],pageToken='',seen=new Set(),total=0;
  do{const params={q:"'"+DRIVE_FOLDER+"' in parents and trashed = false",fields:'nextPageToken,incompleteSearch,files(id,name,size,mimeType)',pageSize:'100',orderBy:'name'};if(pageToken)params.pageToken=pageToken;const page=await (await driveFetch('files',params,token)).json();if(page.incompleteSearch||!Array.isArray(page.files))throw Error('Elenco Drive incompleto. Riprova.');for(const f of page.files){if(!/\.json$/i.test(f.name||'')||String(f.mimeType||'').startsWith('application/vnd.google-apps.'))continue;if(!/^[A-Za-z0-9_-]+$/.test(f.id)||seen.has(f.id))continue;seen.add(f.id);let size=Number(f.size);if(f.size==null||!Number.isSafeInteger(size)||size<0||size>15_000_000)throw Error('Dimensione non valida o oltre 15 MB: '+f.name);total+=size;files.push(f);if(files.length>500||total>30_000_000)throw Error('Cartella oltre 500 JSON o 30 MB: usa importazione locale in gruppi.');}if(page.nextPageToken&&page.nextPageToken===pageToken)throw Error('Paginazione Drive non valida.');pageToken=page.nextPageToken||'';}while(pageToken);
- let result=[],actual=0;for(const f of files){$('driveStatus').textContent='Download JSON '+(result.length+1)+' / '+files.length+'…';let res=await driveFetch('files/'+encodeURIComponent(f.id),{alt:'media'},token);const chunks=[];let size=0;const reader=res.body.getReader();try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;actual+=value.byteLength;if(size>15_000_000||actual>30_000_000)throw Error('Limite file o download superato.');chunks.push(value)}}finally{await reader.cancel().catch(()=>{});reader.releaseLock()}result.push(new File(chunks,f.name,{type:'application/json'}))}return result;
+ let result=[],actual=0;for(const f of files){driveProgress('Download JSON '+(result.length+1)+' / '+files.length+'…');let res=await driveFetch('files/'+encodeURIComponent(f.id),{alt:'media'},token);const chunks=[];let size=0;const reader=res.body.getReader();try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;actual+=value.byteLength;if(size>15_000_000||actual>30_000_000)throw Error('Limite file o download superato.');chunks.push(value)}}finally{await reader.cancel().catch(()=>{});reader.releaseLock()}result.push(new File(chunks,f.name,{type:'application/json'}))}return result;
 }
 function endDrive(){driveBusy=false;setImportControls()}
-$('importDrive').onclick=async()=>{if(importing||driveBusy)return;if(!navigator.onLine){$('driveStatus').textContent='Offline: usa i JSON o la cartella locale.';return}if(!validDriveClient()){$('driveSettings').open=true;$('driveStatus').textContent='Configura il Client ID OAuth Google per accedere alla cartella privata.';$('driveClientId').focus();return}
- if(!window.google?.accounts?.oauth2){driveBusy=true;setImportControls();try{await loadGoogleIdentity();$('driveStatus').textContent='Google pronto. Premi di nuovo Importa tutti i JSON da Drive per scegliere l’account.'}catch(err){$('driveStatus').textContent=err.message}finally{endDrive()}return}
- driveBusy=true;setImportControls();$('driveStatus').textContent='Attendo autorizzazione Google…';
- try{const client=window.google.accounts.oauth2.initTokenClient({client_id:$('driveClientId').value.trim(),scope:DRIVE_SCOPE,include_granted_scopes:false,login_hint:'oltreconlollo@gmail.com',error_callback:()=>{$('driveStatus').textContent='Accesso Google annullato o popup bloccato.';endDrive()},callback:async(response)=>{try{if(response.error||!response.access_token)throw Error('Autorizzazione Google non concessa.');if(!String(response.scope||'').split(' ').includes(DRIVE_SCOPE))throw Error('Permesso di lettura Drive non concesso.');$('driveStatus').textContent='Lettura cartella Import…';const files=await getDriveFiles(response.access_token);$('driveStatus').textContent=files.length+' JSON ricevuti. Controlla il riepilogo di importazione.';await processImportFiles(files)}catch(err){$('driveStatus').textContent=err.message||'Importazione Drive non riuscita.'}finally{endDrive()}}});client.requestAccessToken({prompt:'select_account'})}catch(err){$('driveStatus').textContent=err.message;endDrive()}
-};
+async function startDrive(quick=false){if(importing||driveBusy)return;driveQuick=quick;if(quick)$('driveQuickStatus').textContent='';if(!navigator.onLine){driveProgress('Offline: usa i JSON o la cartella locale.');return}if(!validDriveClient()){if(quick&&!$('backup').open){dataCounts();$('backup').showModal();}$('driveSettings').open=true;driveProgress('Configura il Client ID OAuth Google per accedere alla cartella privata.');$('driveClientId').focus();return}
+ if(!window.google?.accounts?.oauth2){driveBusy=true;setImportControls();try{await loadGoogleIdentity();driveProgress('Google pronto. Premi di nuovo Importa da Drive per scegliere l’account.')}catch(err){driveProgress(err.message)}finally{endDrive()}return}
+ driveBusy=true;setImportControls();driveProgress('Attendo autorizzazione Google…');
+ try{const client=window.google.accounts.oauth2.initTokenClient({client_id:$('driveClientId').value.trim(),scope:DRIVE_SCOPE,include_granted_scopes:false,login_hint:'oltreconlollo@gmail.com',error_callback:()=>{driveProgress('Accesso Google annullato o popup bloccato.');endDrive()},callback:async(response)=>{try{if(response.error||!response.access_token)throw Error('Autorizzazione Google non concessa.');if(!String(response.scope||'').split(' ').includes(DRIVE_SCOPE))throw Error('Permesso di lettura Drive non concesso.');driveProgress('Lettura cartella Import…');const files=await getDriveFiles(response.access_token);driveProgress(files.length+' JSON ricevuti. Controlla il riepilogo di importazione.');await processImportFiles(files)}catch(err){driveProgress(err.message||'Importazione Drive non riuscita.')}finally{endDrive()}}});client.requestAccessToken({prompt:'select_account'})}catch(err){driveProgress(err.message);endDrive()}
+}
+$('importDrive').onclick=()=>startDrive(false);
+$('importDriveQuick').onclick=()=>startDrive(true);
 function renderAnalysis(){
  let q=$('analysisQuery').value.toLowerCase(),priority=$('analysisPriority').value,box=$('analysisItems');box.replaceChildren();
  let rows=(data.analysis||[]).filter(a=>(!priority||a.priority===priority)&&JSON.stringify(a).toLowerCase().includes(q)).sort((a,b)=>({alta:0,media:1,bassa:2}[a.priority]??3)-({alta:0,media:1,bassa:2}[b.priority]??3)||b.reviewed_at.localeCompare(a.reviewed_at));
  for(let a of rows){let item=document.createElement('article');item.className='analysisCard';let name=a.name||data.repos.find(r=>r.id===a.id)?.name||a.id;let textList=(heading,items)=>items?.length?'<h4>'+heading+'</h4><ul>'+items.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'';let sources=(a.sources||[]).filter(C.safeUrl);item.innerHTML='<h3>'+esc(name)+'</h3><p class="sub">'+esc(a.priority+' · '+a.reviewed_at+' · '+(a.projects||[]).join(', '))+'</p><p>'+esc(a.description||'')+'</p>'+textList('Istruzioni',a.instructions)+textList('Limiti',a.limitations)+(sources.length?'<h4>Fonti</h4><ul>'+sources.map(u=>'<li><a href="'+esc(C.safeUrl(u))+'" target="_blank" rel="noopener noreferrer">'+esc(u)+'</a></li>').join('')+'</ul>':'');box.append(item)}
- if(!rows.length)box.textContent='Nessuna scheda. Importa i JSON dalla cartella Drive tramite Dati / Importa.';
+ if(!rows.length)box.textContent='Nessuna scheda. Premi Importa da Drive nella pagina principale, oppure usa Dati / Importa.';
 }
 $('analysisBtn').onclick=()=>{renderAnalysis();$('analysisDialog').showModal()};$('analysisQuery').oninput=renderAnalysis;$('analysisPriority').onchange=renderAnalysis;
 document.querySelectorAll('[data-close]').forEach(x=>x.onclick=() =>$(x.dataset.close).close());
